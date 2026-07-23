@@ -30,7 +30,7 @@ Expected line format:
 
 ## Installation
 
-## From source
+### From source
 
 1. Get the project.
 2. From the extension folder, run:
@@ -47,7 +47,7 @@ This command generates the VSIX file.
 
 
 
-## From release
+### From release
 
 1. Download the latest release from github
 2. In VS Code, open the command palette with `Ctrl+Shift+P`.
