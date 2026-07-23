@@ -1,0 +1,37 @@
+l_french:
+
+ # Examples to test the Paradox Localization Helper extension
+ # Use Ctrl+Shift+T on each line to translate
+
+ # EXAMPLE 1 - Simple short text
+ test_greeting:0 "Hello, friend!"
+
+ # EXAMPLE 2 - Text with tags
+ test_title:0 "[title|E] of [county|E]"
+
+ # EXAMPLE 3 - Long complex text
+ test_long_description:0 "This is a comprehensive description with multiple [courtier|E] references and complex [mechanics|E] that require careful translation to maintain context and meaning."
+
+ # EXAMPLE 4 - Text with variables
+ test_variable:0 "The [person.GetNameNoTier] has arrived at [location.GetName]"
+
+ # EXAMPLE 5 - Text with accents
+ test_accent:0 "Château de Provence"
+
+ # EXAMPLE 6 - Multi-word text (line simulation with spaces)
+ test_multiword:0 "A very long sentence that contains multiple words and should be translated carefully to preserve the exact meaning"
+
+ # Test with inner quotes
+ test_quotes:0 "He said: \"Hello, my friend!\""
+
+ # Test with French accents
+ test_french_accents:0 "Château, université, élève, naïve"
+
+ # Test with numbers
+ test_numbers:0 "The 5th dynasty ruled for 1000 years and had 7 main cities"
+
+ # Test with comment at line end
+ test_comment:0 "This is a test string with a comment" # This part should not be translated, nor interfer with the detection of the string to translate
+
+ # Test with formatting
+ text_formatting:0 "This is a test string with #bold bold text #!, #P green text #!, #italic italic text #!" # Various formats

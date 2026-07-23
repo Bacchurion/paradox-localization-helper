@@ -1,0 +1,6 @@
+.vscode/
+.git/
+.gitignore
+test_file.yml
+**/*.log
+*.vsix

@@ -1,0 +1,49 @@
+{
+  "name": "paradox-localization-helper",
+  "publisher": "local",
+  "displayName": "Paradox Localization Helper",
+  "description": "Extension to easily translate Paradox localization files in VSCode",
+  "version": "1.0.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/example/paradox-localization-helper.git"
+  },
+  "scripts": {
+    "build": "npx --yes @vscode/vsce package"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:yaml"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "paradox-localization-helper.translateLine",
+        "title": "%command.translateLine.title%"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "paradox-localization-helper.translateLine",
+          "when": "editorTextFocus",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "paradox-localization-helper.translateLine",
+        "key": "ctrl+shift+t",
+        "when": "editorTextFocus && editorLangId == yaml"
+      }
+    ]
+  }
+}
