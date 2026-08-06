@@ -3,7 +3,7 @@
   "publisher": "local",
   "displayName": "Paradox Localization Helper",
   "description": "Extension to easily translate Paradox localization files in VSCode",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -42,7 +42,7 @@
       {
         "command": "paradox-localization-helper.translateLine",
         "key": "ctrl+shift+t",
-        "when": "editorTextFocus && editorLangId == yaml"
+        "when": "editorTextFocus && (resourceExtname == .yml || resourceExtname == .yaml)"
       }
     ]
   }
