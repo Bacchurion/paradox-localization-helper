@@ -62,7 +62,7 @@ function activate(context) {
     const targetLang = getLanguageFromFilename(document.fileName);
 
     // Mettre à jour le contexte mutable (utilisé par le message handler)
-    currentCtx = { editor, indent, key, number, originalText, trailingComment, lineNumber, lineText, uiLang, targetLang };
+    currentCtx = { indent, key, number, originalText, trailingComment, lineNumber, uiLang, targetLang, documentUri: document.uri.toString() };
 
     // Si le panel existe déjà, mettre à jour son contenu et le révéler
     if (panel) {
@@ -91,8 +91,23 @@ function activate(context) {
     // Gérer les messages du webview — lit toujours currentCtx pour avoir les données à jour
     panel.webview.onDidReceiveMessage(
       async (message) => {
-        const { editor, indent, key, number, trailingComment, lineNumber, lineText, uiLang, originalText, targetLang } = currentCtx;
+        const { indent, key, number, trailingComment, lineNumber, uiLang, originalText, targetLang, documentUri } = currentCtx;
+        
         if (message.command === 'submit') {
+          if (!documentUri) {
+            vscode.window.showErrorMessage(i18n[uiLang].noActiveEditor);
+            return;
+          }
+
+          const targetUri = vscode.Uri.parse(documentUri);
+          const targetDocument = await vscode.workspace.openTextDocument(targetUri);
+
+          // Vérifier que la ligne est toujours valide dans le document source
+          if (lineNumber >= targetDocument.lineCount) {
+            vscode.window.showErrorMessage(i18n[uiLang].invalidLineFormat);
+            return;
+          }
+
           const translation = message.translation;
 
           // Créer la nouvelle ligne
@@ -100,20 +115,21 @@ function activate(context) {
           const commentPart = trailingComment || '';
           const newLine = `${indent}${key}:${numberPart}"${translation}"${commentPart}`;
 
-          // Remplacer la ligne dans l'éditeur
+          // Remplacer la ligne dans le document source (même s'il n'est pas actif)
+          const currentLineText = targetDocument.lineAt(lineNumber).text;
           const range = new vscode.Range(
             new vscode.Position(lineNumber, 0),
-            new vscode.Position(lineNumber, lineText.length)
+            new vscode.Position(lineNumber, currentLineText.length)
           );
 
-          editor.edit((editBuilder) => {
-            editBuilder.replace(range, newLine);
-          }).then((success) => {
-            if (success) {
-              vscode.window.showInformationMessage(i18n[uiLang].successMsg);
-              panel.dispose();
-            }
-          });
+          const workspaceEdit = new vscode.WorkspaceEdit();
+          workspaceEdit.replace(targetUri, range, newLine);
+          const success = await vscode.workspace.applyEdit(workspaceEdit);
+
+          if (success) {
+            vscode.window.showInformationMessage(i18n[uiLang].successMsg);
+            panel.dispose();
+          }
         } else if (message.command === 'cancel') {
           panel.dispose();
         } else if (message.command === 'copilotSuggest') {
@@ -225,32 +241,32 @@ async function handleCopilotSuggest(panel, message, originalText, key, uiLang, t
         sourceName: 'anglais',
         target: 'French',
         targetName: 'français',
-        systemPrompt: 'Tu es un traducteur expert pour le jeu vidéo Crusader Kings 3. Tu traduis UNIQUEMENT du texte anglais EN FRANÇAIS. Réponds avec la traduction pure, sans explications, sans reformatage. Préserve EXACTEMENT le formatage du texte source : les séquences d\'échappement comme \\n, \\t, etc. doivent rester LITTÉRALES. Les tags entre crochets (ex: [title|E], [person.GetNameNoTier]) ne doivent JAMAIS être traduits et doivent rester strictement identiques, sauf règle suivante : si un tag se termine par |E, transforme-le en |El UNIQUEMENT si ce tag n\'est pas le premier mot de la valeur.',
-        userPrompt: (text, k) => `Traduis ce texte anglais en français pour un mod CK3 (clé: ${k}):\n"${text}"\n\nRéponds UNIQUEMENT avec la traduction française, mot pour mot, sans rien ajouter. Préserve EXACTEMENT les séquences d'échappement (\\n, \\t, etc.) du texte source. Les tags ne se traduisent jamais. Si un tag a le suffixe |E, remplace-le par |El uniquement quand le tag n'est pas le premier mot de la valeur.`
+        systemPrompt: 'Tu es un traducteur expert pour le jeu vidéo Crusader Kings 3. Tu traduis UNIQUEMENT du texte anglais EN FRANÇAIS. Réponds avec la traduction pure, sans explications, sans reformatage. Préserve EXACTEMENT le formatage du texte source : les séquences d\'échappement comme \\n, \\t, etc. doivent rester LITTÉRALES. Les tags entre crochets (ex: [title|E], [person.GetNameNoTier]) ne doivent JAMAIS être traduits et doivent rester strictement identiques, sauf règle suivante : si un tag se termine par |E, transforme-le en |El UNIQUEMENT si ce tag n\'est pas le premier mot de la valeur. IMPORTANT : ne JAMAIS ajouter le suffixe |E s\'il n\'est pas déjà présent dans le texte original.',
+        userPrompt: (text, k) => `Traduis ce texte anglais en français pour un mod CK3 (clé: ${k}):\n"${text}"\n\nRéponds UNIQUEMENT avec la traduction française, mot pour mot, sans rien ajouter. Préserve EXACTEMENT les séquences d'échappement (\\n, \\t, etc.) du texte source. Les tags ne se traduisent jamais. Si un tag a le suffixe |E, remplace-le par |El uniquement quand le tag n'est pas le premier mot de la valeur. IMPORTANT : ne JAMAIS ajouter le suffixe |E s'il n'est pas déjà présent dans le texte original.`
       },
       'de': {
         source: 'English',
         sourceName: 'anglais',
         target: 'German',
         targetName: 'allemand',
-        systemPrompt: 'You are an expert translator for the video game Crusader Kings 3. You translate ONLY English text to German. Respond with the pure translation, without quotes, without explanations, without reformatting. Preserve EXACTLY the formatting of the source text: escape sequences like \\n, \\t, etc. must remain LITERAL. Tags in brackets (for example [title|E], [person.GetNameNoTier]) must NEVER be translated and must remain unchanged, except for this rule: if a tag ends with |E, convert it to |El ONLY if that tag is not the first word of the value.',
-        userPrompt: (text, k) => `Translate this English text to German for a CK3 mod (key: ${k}):\n"${text}"\n\nRespond ONLY with the German translation, word for word, without adding anything. Preserve EXACTLY the escape sequences (\\n, \\t, etc.) from the source text. Tags are never translated. If a tag has the |E suffix, change it to |El only when the tag is not the first word of the value.`
+        systemPrompt: 'You are an expert translator for the video game Crusader Kings 3. You translate ONLY English text to German. Respond with the pure translation, without quotes, without explanations, without reformatting. Preserve EXACTLY the formatting of the source text: escape sequences like \\n, \\t, etc. must remain LITERAL. Tags in brackets (for example [title|E], [person.GetNameNoTier]) must NEVER be translated and must remain unchanged, except for this rule: if a tag ends with |E, convert it to |El ONLY if that tag is not the first word of the value. IMPORTANT: NEVER add the |E suffix if it is not already present in the original text.',
+        userPrompt: (text, k) => `Translate this English text to German for a CK3 mod (key: ${k}):\n"${text}"\n\nRespond ONLY with the German translation, word for word, without adding anything. Preserve EXACTLY the escape sequences (\\n, \\t, etc.) from the source text. Tags are never translated. If a tag has the |E suffix, change it to |El only when the tag is not the first word of the value. IMPORTANT: NEVER add the |E suffix if it is not already present in the original text.`
       },
       'es': {
         source: 'English',
         sourceName: 'anglais',
         target: 'Spanish',
         targetName: 'espagnol',
-        systemPrompt: 'You are an expert translator for the video game Crusader Kings 3. You translate ONLY English text to Spanish. Respond with the pure translation, without quotes, without explanations, without reformatting. Preserve EXACTLY the formatting of the source text: escape sequences like \\n, \\t, etc. must remain LITERAL. Tags in brackets (for example [title|E], [person.GetNameNoTier]) must NEVER be translated and must remain unchanged, except for this rule: if a tag ends with |E, convert it to |El ONLY if that tag is not the first word of the value.',
-        userPrompt: (text, k) => `Translate this English text to Spanish for a CK3 mod (key: ${k}):\n"${text}"\n\nRespond ONLY with the Spanish translation, word for word, without adding anything. Preserve EXACTLY the escape sequences (\\n, \\t, etc.) from the source text. Tags are never translated. If a tag has the |E suffix, change it to |El only when the tag is not the first word of the value.`
+        systemPrompt: 'You are an expert translator for the video game Crusader Kings 3. You translate ONLY English text to Spanish. Respond with the pure translation, without quotes, without explanations, without reformatting. Preserve EXACTLY the formatting of the source text: escape sequences like \\n, \\t, etc. must remain LITERAL. Tags in brackets (for example [title|E], [person.GetNameNoTier]) must NEVER be translated and must remain unchanged, except for this rule: if a tag ends with |E, convert it to |El ONLY if that tag is not the first word of the value. IMPORTANT: NEVER add the |E suffix if it is not already present in the original text.',
+        userPrompt: (text, k) => `Translate this English text to Spanish for a CK3 mod (key: ${k}):\n"${text}"\n\nRespond ONLY with the Spanish translation, word for word, without adding anything. Preserve EXACTLY the escape sequences (\\n, \\t, etc.) from the source text. Tags are never translated. If a tag has the |E suffix, change it to |El only when the tag is not the first word of the value. IMPORTANT: NEVER add the |E suffix if it is not already present in the original text.`
       },
       'en': {
         source: 'French',
         sourceName: 'français',
         target: 'English',
         targetName: 'anglais',
-        systemPrompt: 'You are an expert translator for the video game Crusader Kings 3. You translate ONLY French text to English. Respond with the pure translation, without quotes, without explanations, without reformatting. Preserve EXACTLY the formatting of the source text: escape sequences like \\n, \\t, etc. must remain LITERAL. Tags in brackets (for example [title|E], [person.GetNameNoTier]) must NEVER be translated and must remain unchanged, except for this rule: if a tag ends with |E, convert it to |El ONLY if that tag is not the first word of the value.',
-        userPrompt: (text, k) => `Translate this French text to English for a CK3 mod (key: ${k}):\n"${text}"\n\nRespond ONLY with the English translation, word for word, without adding anything. Preserve EXACTLY the escape sequences (\\n, \\t, etc.) from the source text. Tags are never translated. If a tag has the |E suffix, change it to |El only when the tag is not the first word of the value.`
+        systemPrompt: 'You are an expert translator for the video game Crusader Kings 3. You translate ONLY French text to English. Respond with the pure translation, without quotes, without explanations, without reformatting. Preserve EXACTLY the formatting of the source text: escape sequences like \\n, \\t, etc. must remain LITERAL. Tags in brackets (for example [title|E], [person.GetNameNoTier]) must NEVER be translated and must remain unchanged, except for this rule: if a tag ends with |E, convert it to |El ONLY if that tag is not the first word of the value. IMPORTANT: NEVER add the |E suffix if it is not already present in the original text.',
+        userPrompt: (text, k) => `Translate this French text to English for a CK3 mod (key: ${k}):\n"${text}"\n\nRespond ONLY with the English translation, word for word, without adding anything. Preserve EXACTLY the escape sequences (\\n, \\t, etc.) from the source text. Tags are never translated. If a tag has the |E suffix, change it to |El only when the tag is not the first word of the value. IMPORTANT: NEVER add the |E suffix if it is not already present in the original text.`
       }
     };
 

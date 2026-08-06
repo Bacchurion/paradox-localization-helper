@@ -30,7 +30,14 @@ Expected line format:
 
 ## Installation
 
-### From source
+### From release
+
+1. Download the latest release (vsix file) from this repository
+2. In VS Code, open the command palette with `Ctrl+Shift+P`.
+3. Run: `Extensions: Install from VSIX`.
+4. Select the generated `.vsix` file to install the extension.
+
+### From sources
 
 1. Get the project.
 2. From the extension folder, run:
@@ -44,12 +51,3 @@ This command generates the VSIX file.
 3. In VS Code, open the command palette with `Ctrl+Shift+P`.
 4. Run: `Extensions: Install from VSIX`.
 5. Select the generated `.vsix` file to install the extension.
-
-
-
-### From release
-
-1. Download the latest release from github
-2. In VS Code, open the command palette with `Ctrl+Shift+P`.
-3. Run: `Extensions: Install from VSIX`.
-4. Select the generated `.vsix` file to install the extension.

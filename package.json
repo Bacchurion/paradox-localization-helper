@@ -3,7 +3,7 @@
   "publisher": "local",
   "displayName": "Paradox Localization Helper",
   "description": "Extension to easily translate Paradox localization files in VSCode",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "repository": {
     "type": "git",
